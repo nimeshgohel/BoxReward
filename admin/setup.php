@@ -1,0 +1,12 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__) . '/includes/bootstrap.php';
+$count = (int)db()->query("SELECT COUNT(*) FROM users WHERE role='admin'")->fetchColumn();
+if ($count > 0) { http_response_code(403); exit('An admin account already exists. Setup is locked.'); }
+$error='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+ csrf_verify(); $name=trim((string)($_POST['name']??'')); $email=strtolower(trim((string)($_POST['email']??''))); $pass=(string)($_POST['password']??'');
+ if ($name==='' || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($pass)<12) $error='Enter a name, valid email and password with at least 12 characters.';
+ else { $s=db()->prepare("INSERT INTO users(name,email,password_hash,role) VALUES(?,?,?,'admin')"); $s->execute([$name,$email,password_hash($pass,PASSWORD_DEFAULT)]); redirect('admin/login.php'); }
+}
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create first admin · BoxReward</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>"><link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>"></head><body class="admin-auth"><main class="admin-auth-card"><a class="admin-auth-logo" href="<?= e(url()) ?>"><span class="brand-mark">B</span> BoxReward</a><div class="auth-kicker">ONE-TIME SECURE SETUP</div><h1>Create administrator</h1><p>Set up the first admin account to access your BoxReward control center.</p><?php if($error): ?><div class="auth-error" role="alert"><?= e($error) ?></div><?php endif; ?><form method="post"><?= csrf_field() ?><div class="auth-field"><label for="name">Full name</label><input id="name" name="name" required maxlength="100" placeholder="Your name"></div><div class="auth-field"><label for="email">Admin email</label><input id="email" name="email" type="email" required placeholder="admin@example.com"></div><div class="auth-field"><label for="password">Password (minimum 12 characters)</label><input id="password" name="password" type="password" minlength="12" required placeholder="Create a strong password"></div><button class="admin-btn admin-btn-dark" type="submit">Create admin account →</button></form><a class="auth-back" href="<?= e(url()) ?>">← Back to website</a></main></body></html>
